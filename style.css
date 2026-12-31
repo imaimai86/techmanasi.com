@@ -36,3 +36,4 @@ body.doc { align-items: start; font-size: 1.0625rem; }
 a { overflow-wrap: anywhere; }
 footer { margin-top: 3rem; font-size: 1rem; }
 footer a { margin-right: 1.25rem; }
+.latest { margin-top: 2.5rem; }
