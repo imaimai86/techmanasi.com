@@ -3,7 +3,7 @@ window.SITE = {
   // Every list a browser saved before this moment is thrown away on its next visit.
   // To force everyone to reload the sheet, set it to the current date and time and push.
   // (Browsers pick up this file within about 10 minutes.)
-  expireCacheBefore: '2027-01-01T12:00:00+04:00',
+  expireCacheBefore: '2027-01-01T13:11:58+04:00',
 
   // How long a saved list is used before the sheet is read again.
   cacheDays: 30,
