@@ -83,3 +83,9 @@ body.home { align-items: start; }
 }
 footer a, .label a { display: inline-block; padding: 0.75rem 0; }
 .unmute { display: block; width: 100%; min-height: 44px; margin-top: 0.5rem; border: 0; border-radius: 22px; background: #231F1B; color: #F3EFE4; font: 600 0.875rem Inter, system-ui, sans-serif; cursor: pointer; }
+#loader { display: flex; align-items: center; gap: 0.75rem; margin-top: 2rem; min-height: 12rem; justify-content: center; color: #6A6053; font-size: 0.9375rem; }
+#loader[hidden] { display: none; }
+.spinner { width: 2rem; height: 2rem; border: 3px solid #C9BFAE; border-top-color: #231F1B; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+#player[hidden] { display: none; }

@@ -103,7 +103,7 @@
     return true;
   }
   function current() { return document.querySelector('a.thumb.current') || document.querySelector('a.thumb'); }
-  function stopMain() { if (stage.querySelector('iframe')) show(current().dataset.id, false); }
+  function stopMain() { if (stage.querySelector('iframe') && current()) show(current().dataset.id, false); }
 
   // Shorts play inside their own card, one at a time.
   function stopShorts() {
@@ -180,6 +180,10 @@
     if (active.getPlayerState() === 1) active.pauseVideo(); else active.playVideo();
   });
   window.addEventListener('popstate', fromAddress);
-  current().classList.add('current');
-  if (location.hash) fromAddress();
+  // The list is drawn after it has loaded.
+  document.addEventListener('videos', function () {
+    var first = document.querySelector('a.thumb');
+    if (first) show(first.dataset.id, false);
+    if (location.hash) fromAddress();
+  });
 })();
