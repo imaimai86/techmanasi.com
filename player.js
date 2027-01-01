@@ -5,10 +5,69 @@
   var player = document.getElementById('player');
   var back = document.getElementById('back');
   var source = null; // the card to return to
+  var active = null; // the YT.Player of the video on the page, once the API has it
+  var api = null;
+
+  // YouTube's player API, fetched the first time something is played.
+  function loadApi() {
+    api = api || new Promise(function (done) {
+      window.onYouTubeIframeAPIReady = done;
+      var script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      document.head.append(script);
+    });
+    return api;
+  }
+  // Mobile browsers may refuse to start a video with sound. Start it muted and offer the sound.
+  function startMuted(player, f) {
+    player.mute();
+    player.playVideo();
+    var box = f.closest('#player') ? stage : f.closest('li');
+    if (box.parentNode.querySelector('.unmute')) return;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'unmute';
+    button.textContent = 'Tap for sound';
+    button.addEventListener('click', function () { player.unMute(); button.remove(); });
+    if (box === stage) box.after(button); else box.append(button);
+  }
+  function control(f) {
+    loadApi().then(function () {
+      if (!f.isConnected) return; // another video was chosen meanwhile
+      var player = new YT.Player(f, { events: {
+        onReady: function () {
+          active = player;
+          if (document.activeElement === f || document.activeElement === document.body) focusPlayer(f);
+          // In case the browser blocked it before the API was listening: -1 unstarted, 5 cued.
+          setTimeout(function () {
+            if (f.isConnected && [-1, 5].indexOf(player.getPlayerState()) !== -1) startMuted(player, f);
+          }, 1500);
+        },
+        onAutoplayBlocked: function () { startMuted(player, f); }
+      } });
+    });
+  }
+  // Keep the keyboard in the player, so Space and the arrow keys work.
+  // Focus has to reach the document inside the frame, which only exists once it has loaded.
+  function focusPlayer(f) {
+    if (!f.isConnected) return;
+    f.blur(); // focusing an already focused frame does nothing
+    f.focus({ preventScroll: true });
+    f.contentWindow.focus();
+  }
+  function startPlayer(f) {
+    f.focus({ preventScroll: true });
+    f.addEventListener('load', function () { focusPlayer(f); }, { once: true });
+    control(f);
+  }
+  function clearPlayer() {
+    active = null;
+    document.querySelectorAll('.unmute').forEach(function (b) { b.remove(); });
+  }
 
   function frame(id, title) {
     var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1';
+    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
     f.title = title;
     f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -26,8 +85,11 @@
     var thumb = find(id);
     if (!thumb) return false;
     var title = thumb.dataset.title;
+    clearPlayer();
     if (play) {
-      stage.replaceChildren(frame(id, title));
+      var f = frame(id, title);
+      stage.replaceChildren(f);
+      startPlayer(f);
     } else {
       var poster = document.createElement('a');
       poster.className = 'poster';
@@ -46,6 +108,7 @@
   // Shorts play inside their own card, one at a time.
   function stopShorts() {
     document.querySelectorAll('.shorts li.playing').forEach(function (card) {
+      clearPlayer();
       card.querySelector('iframe').remove();
       card.classList.remove('playing');
     });
@@ -53,7 +116,9 @@
   function playShort(card) {
     stopShorts();
     stopMain();
-    card.querySelector('.frame').prepend(frame(card.dataset.id, card.querySelector('h3').textContent));
+    var f = frame(card.dataset.id, card.querySelector('h3').textContent);
+    card.querySelector('.frame').prepend(f);
+    startPlayer(f);
     card.classList.add('playing');
     scrollTo(card, 'nearest');
   }
@@ -105,6 +170,14 @@
       if (history.state && history.state.watch) history.back();
       else { history.replaceState(null, '', location.pathname); returnToSource(); }
     }
+  });
+  // Space still pauses and resumes after a click elsewhere on the page, while the player is in view.
+  document.addEventListener('keydown', function (event) {
+    if (event.code !== 'Space' || document.activeElement !== document.body || !active) return;
+    var box = active.getIframe().getBoundingClientRect();
+    if (box.bottom <= 0 || box.top >= innerHeight) return;
+    event.preventDefault();
+    if (active.getPlayerState() === 1) active.pauseVideo(); else active.playVideo();
   });
   window.addEventListener('popstate', fromAddress);
   current().classList.add('current');
