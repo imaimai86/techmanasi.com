@@ -13,4 +13,5 @@ document.addEventListener('click', function (event) {
   box.className = link.className;
   box.appendChild(frame);
   link.replaceWith(box);
+  box.scrollIntoView({ block: 'nearest' }); // a Short widens when it plays on a phone
 });
