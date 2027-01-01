@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>One-tap playback test</title>
+<style>
+  body { margin: 0 auto; max-width: 22rem; padding: 1rem; background: #F3EFE4; color: #231F1B; font: 1rem/1.4 system-ui, sans-serif; }
+  h2 { margin: 2rem 0 0.5rem; font-size: 1.1rem; }
+  .box { position: relative; width: 14rem; aspect-ratio: 9 / 16; margin: 0 auto; background: #231F1B; }
+  .box iframe, .cover { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; }
+  .cover { background: none; }
+  .cover img { width: 100%; height: 100%; object-fit: cover; }
+  .cover span { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0.6rem 1rem; border-radius: 2rem; background: #231F1B; color: #F3EFE4; font: 600 0.95rem system-ui, sans-serif; white-space: nowrap; }
+  .through { pointer-events: none; }
+  p.result { text-align: center; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>One-tap test</h1>
+<p>Reload the page, wait until both say “Play”, then tap each picture <strong>once</strong>. Note whether you hear sound.</p>
+
+<h2>Test A: the page starts the player</h2>
+<div class="box"><div id="a"></div><button type="button" class="cover" id="cover-a" disabled><img src="/thumbs/EnI8vctK0xc.jpg" alt=""><span>Loading…</span></button></div>
+<p class="result" id="result-a">Not tapped</p>
+
+<h2>Test B: your tap goes into the player</h2>
+<div class="box"><div id="b"></div><div class="cover through" id="cover-b"><img src="/thumbs/wD1HsTPq2TY.jpg" alt=""><span>Loading…</span></div></div>
+<p class="result" id="result-b">Not tapped</p>
+
+<script>
+  var players = {};
+  function make(key, id) {
+    var cover = document.getElementById('cover-' + key);
+    var result = document.getElementById('result-' + key);
+    var f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.title = 'Test ' + key.toUpperCase();
+    document.getElementById(key).replaceWith(f);
+    var player = players[key] = new YT.Player(f, { events: {
+      onReady: function () {
+        cover.disabled = false;
+        cover.querySelector('span').textContent = '▶ Play';
+      },
+      onStateChange: function (e) {
+        if (e.data !== 1) return;
+        cover.hidden = true;
+        for (var other in players) if (other !== key) players[other].pauseVideo();
+        setTimeout(function () { result.textContent = player.isMuted() ? 'Playing, MUTED' : 'Playing, sound on'; }, 500);
+      },
+      onAutoplayBlocked: function () { result.textContent = 'BLOCKED by the browser'; }
+    } });
+  }
+  window.onYouTubeIframeAPIReady = function () {
+    make('a', 'EnI8vctK0xc');
+    make('b', 'wD1HsTPq2TY');
+    document.getElementById('cover-a').addEventListener('click', function () { players.a.playVideo(); });
+  };
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
