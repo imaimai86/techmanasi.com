@@ -9,7 +9,7 @@ window.SITE = {
   cacheDays: 30,
 
   // "Anyone with the link: Viewer" must be turned on for this sheet.
-  sheetId: '1vogKnI_pnpf1FJAtxcDOtEblIrTBBfl-B8rrm3jEwV8',
+  sheetId: '12I_531uH47F7QS-gkWoSM7U3BbgMuuy9dQlbA2DPnJ4',
 
   // Videos whose thumbnail is stored in thumbs/. Others are loaded from YouTube.
   localThumbs: ['EdH5euOY5A0', '87r1SIGcSVI', 'b-BUbsajJzg', 'wD1HsTPq2TY', 'EnI8vctK0xc'],
