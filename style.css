@@ -44,6 +44,8 @@ body.home { align-items: start; }
 .videos.shorts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); grid-auto-flow: dense; }
 .videos li { min-width: 0; scroll-margin-top: 1rem; }
 .videos h3, .name { font: 500 0.9375rem/1.4 Inter, system-ui, sans-serif; margin-top: 0.5rem; }
+.videos h3 a { text-decoration: none; }
+.videos h3 a:hover, .thumb:hover .name { text-decoration: underline; }
 .meta { color: #6A6053; font-size: 0.8125rem; white-space: nowrap; }
 #player { margin-top: 2rem; scroll-margin-top: 1rem; }
 .home #now { font-size: 1.375rem; margin: 0.75rem 0 0; }

@@ -99,7 +99,10 @@
       actions.append(full);
     }
     frame.append(picture(v), actions);
-    li.append(frame, element('h3', '', v.title));
+    var heading = element('h3'), name = element('a', 'title', v.title);
+    name.href = 'https://youtube.com/shorts/' + v.id;
+    heading.append(name);
+    li.append(frame, heading);
     return li;
   }
 

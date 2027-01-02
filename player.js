@@ -231,6 +231,19 @@
     scrollTo(card, 'nearest');
   }
 
+  // A Short's title opens its player and leaves the play tap to the visitor, so it counts.
+  function openShort(card) {
+    var box = card.querySelector('.frame');
+    if (!box.warm || !box.warm.ready) return playShort(card);
+    if (!card.classList.contains('playing')) {
+      stopShorts();
+      stopMain();
+      card.classList.add('playing');
+      active = box.warm.player;
+    }
+    scrollTo(card, 'nearest');
+  }
+
   // Full videos get a #watch-<id> link, so the browser's Back button returns to the card.
   function setBack(from) {
     source = from;
@@ -276,6 +289,8 @@
     if (el.matches('a.thumb')) { event.preventDefault(); open(el.dataset.id, el); }
     else if (el.matches('a.full')) { event.preventDefault(); open(el.dataset.id, el.closest('li')); }
     else if (el.matches('a.short')) { event.preventDefault(); playShort(el.closest('li')); }
+    // detail is 0 for the keyboard, which cannot tap inside the player.
+    else if (el.matches('a.title')) { event.preventDefault(); if (event.detail) openShort(el.closest('li')); else playShort(el.closest('li')); }
     else if (el.matches('a.poster')) { event.preventDefault(); stopShorts(); show(current().dataset.id, true); }
     else if (el === back) {
       if (history.state && history.state.watch) history.back();
