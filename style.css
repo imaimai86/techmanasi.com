@@ -102,4 +102,4 @@ iframe.warm { position: absolute; inset: 0; }
 .playing .frame .actions { bottom: auto; }
 .playing .frame .btn.short { display: none; }
 @media (max-width: 600px) { .frame .btn.short { padding: 0 0.375rem; min-height: 36px; } }
-.btn.full { border-color: #231F1B; }
+.btn.full { border: 2px solid #231F1B; }
