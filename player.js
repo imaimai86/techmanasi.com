@@ -1,4 +1,5 @@
-// Nothing is loaded from YouTube until a visitor presses play.
+// No player is loaded from YouTube until a visitor presses play, except on iPhone and iPad:
+// they only start with sound if the player is already there when the visitor taps.
 (function () {
   var stage = document.getElementById('stage');
   var now = document.getElementById('now');
@@ -7,6 +8,9 @@
   var source = null; // the card to return to
   var active = null; // the YT.Player of the video on the page, once the API has it
   var api = null;
+  // Every browser on iPhone and iPad (an iPad may call itself a Mac).
+  var ios = /Apple/.test(navigator.vendor) &&
+    (/^iP/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
   // YouTube's player API, fetched the first time something is played.
   function loadApi() {
@@ -65,9 +69,44 @@
     document.querySelectorAll('.unmute').forEach(function (b) { b.remove(); });
   }
 
-  function frame(id, title) {
+  // iPhone and iPad: a paused player waits behind the picture, and the tap only has to start it.
+  function prepare(box, id, title) {
+    var warm = { id: id, player: null, ready: false };
+    var f = frame(id, title, false);
+    f.className = 'warm';
+    f.tabIndex = -1;
+    box.warm = warm;
+    box.prepend(f);
+    loadApi().then(function () {
+      if (!f.isConnected) return;
+      warm.player = new YT.Player(f, { events: {
+        onReady: function () { warm.ready = true; },
+        onAutoplayBlocked: function () { startMuted(warm.player, f); }
+      } });
+    });
+  }
+  function pause(player) {
+    if ([1, 3].indexOf(player.getPlayerState()) !== -1) player.pauseVideo();
+  }
+  // Load players only for videos that are on or near the screen.
+  var near = ios && new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      var box = entry.target;
+      if (!entry.isIntersecting || box.warm) return;
+      near.unobserve(box);
+      if (box === stage) {
+        var thumb = current();
+        if (thumb && !stage.querySelector('iframe')) prepare(stage, thumb.dataset.id, thumb.dataset.title);
+      } else {
+        var card = box.closest('li');
+        if (!box.querySelector('iframe')) prepare(box, card.dataset.id, card.querySelector('h3').textContent);
+      }
+    });
+  }, { rootMargin: '300px' });
+
+  function frame(id, title, autoplay) {
     var f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=' + (autoplay ? 1 : 0) + '&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
     f.title = title;
     f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     f.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -86,17 +125,38 @@
     if (!thumb) return false;
     var title = thumb.dataset.title;
     clearPlayer();
-    if (play) {
-      var f = frame(id, title);
-      stage.replaceChildren(f);
-      startPlayer(f);
-    } else {
-      var poster = document.createElement('a');
+    var poster = null;
+    var warm = stage.warm;
+    if (!play) {
+      poster = document.createElement('a');
       poster.className = 'poster';
       poster.href = 'https://youtube.com/watch?v=' + id;
       poster.setAttribute('aria-label', 'Play: ' + title);
       poster.append(thumb.querySelector('img').cloneNode(), thumb.querySelector('.badge').cloneNode(true));
+    }
+    if (warm && warm.ready) {
+      // The player stays in place: moving or replacing it would reload it.
+      var old = stage.querySelector('.poster');
+      if (old) old.remove();
+      stage.querySelector('iframe').title = title;
+      if (play) {
+        active = warm.player;
+        if (warm.id === id) warm.player.playVideo(); else warm.player.loadVideoById(id);
+      } else {
+        pause(warm.player);
+        if (warm.id !== id) warm.player.cueVideoById(id);
+        stage.append(poster);
+      }
+      warm.id = id;
+    } else if (play) {
+      stage.warm = null;
+      var f = frame(id, title, true);
+      stage.replaceChildren(f);
+      startPlayer(f);
+    } else {
+      stage.warm = null;
       stage.replaceChildren(poster);
+      if (ios) near.observe(stage);
     }
     now.textContent = title;
     document.querySelectorAll('a.thumb').forEach(function (a) { a.classList.toggle('current', a === thumb); });
@@ -109,16 +169,26 @@
   function stopShorts() {
     document.querySelectorAll('.shorts li.playing').forEach(function (card) {
       clearPlayer();
-      card.querySelector('iframe').remove();
+      var box = card.querySelector('.frame');
+      if (box.warm && box.warm.ready) pause(box.warm.player);
+      else { box.warm = null; box.querySelector('iframe').remove(); }
       card.classList.remove('playing');
     });
   }
   function playShort(card) {
     stopShorts();
     stopMain();
-    var f = frame(card.dataset.id, card.querySelector('h3').textContent);
-    card.querySelector('.frame').prepend(f);
-    startPlayer(f);
+    var box = card.querySelector('.frame');
+    if (box.warm && box.warm.ready) {
+      active = box.warm.player;
+      box.warm.player.playVideo();
+    } else {
+      // Not prepared (or not iPhone/iPad): load the player now.
+      if (box.warm) { box.warm = null; box.querySelector('iframe').remove(); }
+      var f = frame(card.dataset.id, card.querySelector('h3').textContent, true);
+      box.prepend(f);
+      startPlayer(f);
+    }
     card.classList.add('playing');
     scrollTo(card, 'nearest');
   }
@@ -185,5 +255,9 @@
     var first = document.querySelector('a.thumb');
     if (first) show(first.dataset.id, false);
     if (location.hash) fromAddress();
+    if (ios) {
+      near.observe(stage);
+      document.querySelectorAll('.shorts .frame').forEach(function (box) { near.observe(box); });
+    }
   });
 })();

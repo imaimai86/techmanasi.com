@@ -89,3 +89,7 @@ footer a, .label a { display: inline-block; padding: 0.75rem 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 #player[hidden] { display: none; }
+iframe.warm { position: absolute; inset: 0; }
+.frame iframe.warm ~ img, #stage iframe.warm ~ .poster { position: relative; z-index: 1; }
+.frame iframe.warm ~ .actions { z-index: 2; }
+.poster[hidden] { display: none; }
