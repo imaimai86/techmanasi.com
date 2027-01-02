@@ -9,6 +9,19 @@
   var source = null; // the card to return to
   var active = null; // the YT.Player of the video on the page, once the API has it
   var api = null;
+  var counted = {};
+
+  // Note a play or a button press in GoatCounter, once per visit to the page.
+  function track(name, title) {
+    if (counted[name] || !window.goatcounter || !window.goatcounter.count) return;
+    counted[name] = true;
+    window.goatcounter.count({ path: name, title: title, event: true });
+  }
+  function trackPlay(box) {
+    var card = box === stage ? null : box.closest('li');
+    if (card) track('play-short-' + card.dataset.id, card.querySelector('h3').textContent);
+    else if (current()) track('play-video-' + current().dataset.id, current().dataset.title);
+  }
   // YouTube's player API, fetched when the first player is needed.
   function loadApi() {
     api = api || new Promise(function (done) {
@@ -44,6 +57,7 @@
             if (f.isConnected && [-1, 5].indexOf(player.getPlayerState()) !== -1) startMuted(player, f);
           }, 1500);
         },
+        onStateChange: function (event) { if (event.data === 1 && f.isConnected) trackPlay(f.closest('#stage') || f.closest('.frame')); },
         onAutoplayBlocked: function () { startMuted(player, f); }
       } });
     });
@@ -94,6 +108,7 @@
   }
   // A waiting player started, most often from a tap on it: show it and stop the others.
   function started(box) {
+    trackPlay(box);
     if (box === stage) {
       stopShorts();
       var poster = stage.querySelector('.poster');
@@ -257,6 +272,7 @@
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     var el = event.target.closest('a, button');
     if (!el) return;
+    if (el.matches('a.full')) track('full-button-' + el.dataset.id, 'Pressed Full on: ' + el.closest('li').querySelector('h3').textContent);
     if (el.matches('a.thumb')) { event.preventDefault(); open(el.dataset.id, el); }
     else if (el.matches('a.full')) { event.preventDefault(); open(el.dataset.id, el.closest('li')); }
     else if (el.matches('a.short')) { event.preventDefault(); playShort(el.closest('li')); }
