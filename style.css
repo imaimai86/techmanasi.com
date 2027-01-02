@@ -93,3 +93,13 @@ iframe.warm { position: absolute; inset: 0; }
 .frame iframe.warm ~ img, #stage iframe.warm ~ .poster { position: relative; z-index: 1; }
 .frame iframe.warm ~ .actions { z-index: 2; }
 .poster[hidden] { display: none; }
+/* Once a player is ready, taps pass through the picture to YouTube's play button. The Short button
+   sits in the middle, where that button is. */
+.frame .btn.short { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 0 0.75rem; border-radius: 22px; white-space: nowrap; }
+.frame .actions { top: 0; pointer-events: none; justify-content: flex-end; }
+.frame .actions .btn { pointer-events: auto; }
+.frame.ready > img, .frame.ready .actions .btn.short, #stage.ready > .poster { pointer-events: none; }
+.playing .frame .actions { bottom: auto; }
+.playing .frame .btn.short { display: none; }
+@media (max-width: 600px) { .frame .btn.short { padding: 0 0.375rem; min-height: 36px; } }
+.btn.full { border-color: #231F1B; }

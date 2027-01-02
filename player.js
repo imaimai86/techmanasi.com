@@ -1,5 +1,6 @@
-// No player is loaded from YouTube until a visitor presses play, except on iPhone and iPad:
-// they only start with sound if the player is already there when the visitor taps.
+// YouTube only counts a view when the visitor presses its own play button. So a paused player is
+// loaded behind each picture, and the picture lets the tap through to it. If a player is not ready,
+// or a keyboard is used, the video is started by code instead.
 (function () {
   var stage = document.getElementById('stage');
   var now = document.getElementById('now');
@@ -8,11 +9,7 @@
   var source = null; // the card to return to
   var active = null; // the YT.Player of the video on the page, once the API has it
   var api = null;
-  // Every browser on iPhone and iPad (an iPad may call itself a Mac).
-  var ios = /Apple/.test(navigator.vendor) &&
-    (/^iP/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-
-  // YouTube's player API, fetched the first time something is played.
+  // YouTube's player API, fetched when the first player is needed.
   function loadApi() {
     api = api || new Promise(function (done) {
       window.onYouTubeIframeAPIReady = done;
@@ -69,7 +66,7 @@
     document.querySelectorAll('.unmute').forEach(function (b) { b.remove(); });
   }
 
-  // iPhone and iPad: a paused player waits behind the picture, and the tap only has to start it.
+  // A paused player waits behind the picture.
   function prepare(box, id, title) {
     var warm = { id: id, player: null, ready: false };
     var f = frame(id, title, false);
@@ -80,26 +77,51 @@
     loadApi().then(function () {
       if (!f.isConnected) return;
       warm.player = new YT.Player(f, { events: {
-        onReady: function () { warm.ready = true; },
+        onReady: function () { warm.ready = true; box.classList.add('ready'); },
+        onStateChange: function (event) { if (event.data === 1 && box.warm === warm) started(box); },
         onAutoplayBlocked: function () { startMuted(warm.player, f); }
       } });
     });
   }
+  function discard(box) {
+    var f = box.querySelector('iframe');
+    if (f) f.remove();
+    box.warm = null;
+    box.classList.remove('ready');
+  }
   function pause(player) {
     if ([1, 3].indexOf(player.getPlayerState()) !== -1) player.pauseVideo();
   }
+  // A waiting player started, most often from a tap on it: show it and stop the others.
+  function started(box) {
+    if (box === stage) {
+      stopShorts();
+      var poster = stage.querySelector('.poster');
+      if (poster) poster.remove();
+    } else {
+      var card = box.closest('li');
+      stopShorts(card);
+      stopMain();
+      if (!card.classList.contains('playing')) {
+        card.classList.add('playing');
+        scrollTo(card, 'nearest');
+      }
+    }
+    active = box.warm.player;
+  }
   // Load players only for videos that are on or near the screen.
-  var near = ios && new IntersectionObserver(function (entries) {
+  var near = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       var box = entry.target;
       if (!entry.isIntersecting || box.warm) return;
       near.unobserve(box);
+      if (box.querySelector('iframe')) return;
       if (box === stage) {
         var thumb = current();
-        if (thumb && !stage.querySelector('iframe')) prepare(stage, thumb.dataset.id, thumb.dataset.title);
+        if (thumb) prepare(stage, thumb.dataset.id, thumb.dataset.title);
       } else {
         var card = box.closest('li');
-        if (!box.querySelector('iframe')) prepare(box, card.dataset.id, card.querySelector('h3').textContent);
+        prepare(box, card.dataset.id, card.querySelector('h3').textContent);
       }
     });
   }, { rootMargin: '300px' });
@@ -149,14 +171,14 @@
       }
       warm.id = id;
     } else if (play) {
-      stage.warm = null;
+      discard(stage);
       var f = frame(id, title, true);
       stage.replaceChildren(f);
       startPlayer(f);
     } else {
-      stage.warm = null;
+      discard(stage);
       stage.replaceChildren(poster);
-      if (ios) near.observe(stage);
+      near.observe(stage);
     }
     now.textContent = title;
     document.querySelectorAll('a.thumb').forEach(function (a) { a.classList.toggle('current', a === thumb); });
@@ -166,12 +188,13 @@
   function stopMain() { if (stage.querySelector('iframe') && current()) show(current().dataset.id, false); }
 
   // Shorts play inside their own card, one at a time.
-  function stopShorts() {
+  function stopShorts(except) {
     document.querySelectorAll('.shorts li.playing').forEach(function (card) {
+      if (card === except) return;
       clearPlayer();
       var box = card.querySelector('.frame');
       if (box.warm && box.warm.ready) pause(box.warm.player);
-      else { box.warm = null; box.querySelector('iframe').remove(); }
+      else discard(box);
       card.classList.remove('playing');
     });
   }
@@ -183,8 +206,8 @@
       active = box.warm.player;
       box.warm.player.playVideo();
     } else {
-      // Not prepared (or not iPhone/iPad): load the player now.
-      if (box.warm) { box.warm = null; box.querySelector('iframe').remove(); }
+      // The player is not ready: load it again, starting by itself.
+      discard(box);
       var f = frame(card.dataset.id, card.querySelector('h3').textContent, true);
       box.prepend(f);
       startPlayer(f);
@@ -209,7 +232,9 @@
     }
     stopShorts();
     setBack(from);
-    show(id, true);
+    // With the player ready, show the picture and leave the play tap to the visitor, so it counts.
+    var playing = stage.warm && stage.warm.ready && stage.warm.id === id && stage.warm.player.getPlayerState() === 1;
+    if (!playing) show(id, !(stage.warm && stage.warm.ready));
     scrollTo(player, 'start');
   }
   function returnToSource() {
@@ -255,9 +280,7 @@
     var first = document.querySelector('a.thumb');
     if (first) show(first.dataset.id, false);
     if (location.hash) fromAddress();
-    if (ios) {
-      near.observe(stage);
-      document.querySelectorAll('.shorts .frame').forEach(function (box) { near.observe(box); });
-    }
+    near.observe(stage);
+    document.querySelectorAll('.shorts .frame').forEach(function (box) { near.observe(box); });
   });
 })();
