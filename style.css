@@ -106,7 +106,7 @@ iframe.warm { position: absolute; inset: 0; }
 @media (max-width: 600px) { .frame .btn.short { padding: 0 0.375rem; min-height: 36px; } }
 .btn.full { border: 2px solid #231F1B; }
 /* Social links: a bar along the bottom on large screens, a column on the side on phones. */
-.social { position: fixed; z-index: 10; left: 50%; bottom: 0.75rem; translate: -50% 0; display: flex; gap: 0.25rem; padding: 0.375rem; border-radius: 2rem; background: #231F1B; box-shadow: 0 4px 16px rgb(35 31 27 / 0.25); }
+.social { position: fixed; z-index: 10; left: 50%; bottom: 0.75rem; translate: -50% 0; width: max-content; display: flex; gap: 0.25rem; padding: 0.375rem; border-radius: 2rem; background: #231F1B; box-shadow: 0 4px 16px rgb(35 31 27 / 0.25); }
 .social a { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 44px; min-height: 44px; padding: 0 0.875rem; border-radius: 2rem; color: #F3EFE4; text-decoration: none; font: 600 0.875rem Inter, system-ui, sans-serif; }
 .social a:hover { background: #5B6B57; }
 .social a:focus-visible { outline-color: #F3EFE4; outline-offset: -3px; }
