@@ -83,7 +83,7 @@ body.home { align-items: start; }
   .actions { left: 3px; right: 3px; bottom: 3px; gap: 3px; }
   .videos.shorts .btn { font-size: 0.75rem; gap: 2px; }
 }
-footer a, .label a { display: inline-block; padding: 0.75rem 0; }
+footer a { display: inline-block; padding: 0.75rem 0; }
 .unmute { display: block; width: 100%; min-height: 44px; margin-top: 0.5rem; border: 0; border-radius: 22px; background: #231F1B; color: #F3EFE4; font: 600 0.875rem Inter, system-ui, sans-serif; cursor: pointer; }
 #loader { display: flex; align-items: center; gap: 0.75rem; margin-top: 2rem; min-height: 12rem; justify-content: center; color: #6A6053; font-size: 0.9375rem; }
 #loader[hidden] { display: none; }
@@ -127,3 +127,6 @@ body.home { padding-bottom: 6rem; }
   .frame .btn.short { font-size: 0; gap: 0; width: 36px; padding: 0; }
   .videos.shorts .btn.short { font-size: 0; }
 }
+.brand { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 56px; text-decoration: none; }
+.brand img { width: 56px; height: 56px; flex: none; }
+.brand:hover .label { text-decoration: underline; }
